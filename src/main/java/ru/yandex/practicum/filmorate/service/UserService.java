@@ -1,3 +1,4 @@
+
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
@@ -31,14 +32,15 @@ public class UserService {
     }
 
     public User updateUser(User user) {
-        // Проверяем существование пользователя до обновления.
-        userStorage.getById(user.getId());
-
-        log.info("Обновление пользователя с ID {}", user.getId());
+        User oldUser = userStorage.getById(user.getId());
 
         if (user.getName() == null || user.getName().isBlank()) {
             user.setName(user.getLogin());
         }
+
+        user.setFriends(oldUser.getFriends());
+
+        log.info("Обновление пользователя с ID {}", user.getId());
 
         return userStorage.update(user);
     }
@@ -59,55 +61,44 @@ public class UserService {
         }
 
         User user = userStorage.getById(userId);
-        User friend = userStorage.getById(friendId);
+        userStorage.getById(friendId);
 
         user.getFriends().add(friendId);
-        friend.getFriends().add(userId);
 
-        log.info("Пользователи {} и {} добавлены в друзья",
-                userId, friendId);
+        log.info("Пользователь {} добавил в друзья {}", userId, friendId);
 
-        return user;
+        return userStorage.update(user);
     }
 
     public User removeFriend(int userId, int friendId) {
         User user = userStorage.getById(userId);
-        User friend = userStorage.getById(friendId);
+        userStorage.getById(friendId);
 
         user.getFriends().remove(friendId);
-        friend.getFriends().remove(userId);
 
-        log.info("Пользователи {} и {} удалены из друзей",
-                userId, friendId);
+        log.info("Пользователь {} удалил из друзей {}", userId, friendId);
 
-        return user;
+        return userStorage.update(user);
     }
 
     public List<User> getFriends(int userId) {
         User user = userStorage.getById(userId);
 
-        Set<Integer> existingIds = userStorage.getAll().stream()
-                .map(User::getId)
-                .collect(Collectors.toSet());
-
         return user.getFriends().stream()
-                .filter(existingIds::contains)
                 .map(userStorage::getById)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public List<User> getCommonFriends(int userId, int otherId) {
         User user = userStorage.getById(userId);
         User other = userStorage.getById(otherId);
 
-        Set<Integer> existingIds = userStorage.getAll().stream()
-                .map(User::getId)
+        Set<Integer> commonIds = user.getFriends().stream()
+                .filter(other.getFriends()::contains)
                 .collect(Collectors.toSet());
 
-        return user.getFriends().stream()
-                .filter(other.getFriends()::contains)
-                .filter(existingIds::contains)
+        return commonIds.stream()
                 .map(userStorage::getById)
-                .collect(Collectors.toList());
+                .toList();
     }
 }

@@ -1,7 +1,6 @@
 
 package ru.yandex.practicum.filmorate.exception;
 
-import jakarta.validation.ValidationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -24,7 +23,9 @@ public class ErrorHandler {
             MethodArgumentNotValidException.class
     })
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ErrorResponse handleValidationException(Exception exception) {
+    public ErrorResponse handleValidationException(
+            Exception exception
+    ) {
         return new ErrorResponse(exception.getMessage());
     }
 }

@@ -1,3 +1,4 @@
+
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
@@ -29,8 +30,11 @@ public class FilmService {
     }
 
     public Film updateFilm(Film film) {
-        // Проверяем существование фильма до обновления.
-        filmStorage.getById(film.getId());
+        Film oldFilm = filmStorage.getById(film.getId());
+
+        if (film.getLikes() == null || film.getLikes().isEmpty()) {
+            film.setLikes(oldFilm.getLikes());
+        }
 
         log.info("Обновление фильма с ID {}", film.getId());
 
@@ -51,7 +55,7 @@ public class FilmService {
 
         film.getLikes().add(userId);
 
-        return film;
+        return filmStorage.update(film);
     }
 
     public Film removeLike(int filmId, int userId) {
@@ -60,7 +64,7 @@ public class FilmService {
 
         film.getLikes().remove(userId);
 
-        return film;
+        return filmStorage.update(film);
     }
 
     public List<Film> getPopularFilms(Integer count) {
@@ -75,9 +79,8 @@ public class FilmService {
         return filmStorage.getAll().stream()
                 .sorted(
                         Comparator.comparingInt(
-                                        (Film film) -> film.getLikes().size()
-                                ).reversed()
-                                .thenComparing(Film::getId)
+                                (Film film) -> film.getLikes().size()
+                        ).reversed().thenComparing(Film::getId)
                 )
                 .limit(resultCount)
                 .toList();
