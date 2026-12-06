@@ -50,21 +50,21 @@ public class FilmService {
     }
 
     public Film addLike(int filmId, int userId) {
-        Film film = filmStorage.getById(filmId);
+        filmStorage.getById(filmId);
         userStorage.getById(userId);
 
-        film.getLikes().add(userId);
+        filmStorage.addLike(filmId, userId);
 
-        return filmStorage.update(film);
+        return filmStorage.getById(filmId);
     }
 
     public Film removeLike(int filmId, int userId) {
-        Film film = filmStorage.getById(filmId);
+        filmStorage.getById(filmId);
         userStorage.getById(userId);
 
-        film.getLikes().remove(userId);
+        filmStorage.removeLike(filmId, userId);
 
-        return filmStorage.update(film);
+        return filmStorage.getById(filmId);
     }
 
     public List<Film> getPopularFilms(Integer count) {

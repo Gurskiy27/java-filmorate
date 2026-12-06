@@ -15,7 +15,11 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Collections;
 
 @Repository
 @Primary
@@ -31,11 +35,9 @@ public class UserDbStorage implements UserStorage {
         user.setEmail(rs.getString("email"));
         user.setLogin(rs.getString("login"));
         user.setName(rs.getString("name"));
-        user.setBirthday(
-                rs.getDate("birthday").toLocalDate()
-        );
+        user.setBirthday(rs.getDate("birthday").toLocalDate());
 
-        user.setFriends(getFriends(user.getId()));
+        user.setFriends(new HashSet<>());
 
         return user;
     };
@@ -57,9 +59,7 @@ public class UserDbStorage implements UserStorage {
             statement.setString(1, user.getEmail());
             statement.setString(2, user.getLogin());
             statement.setString(3, user.getName());
-            statement.setDate(
-                    4, Date.valueOf(user.getBirthday())
-            );
+            statement.setDate(4, Date.valueOf(user.getBirthday()));
 
             return statement;
         }, keyHolder);
@@ -111,20 +111,45 @@ public class UserDbStorage implements UserStorage {
     public User getById(int id) {
         String sql = "SELECT * FROM users WHERE id = ?";
 
-        return jdbc.query(sql, userMapper, id)
+        User user = jdbc.query(sql, userMapper, id)
                 .stream()
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException(
                         "Пользователь с ID " + id + " не найден"
                 ));
+
+        loadFriends(List.of(user));
+
+        return user;
+    }
+
+    @Override
+    public Collection<User> getByIds(Collection<Integer> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+
+        String sql = "SELECT * FROM users WHERE id IN (" +
+                String.join(",", Collections.nCopies(ids.size(), "?")) +
+                ") ORDER BY id";
+
+        List<User> users = jdbc.query(sql, userMapper, ids.toArray());
+
+        loadFriends(users);
+
+        return users;
     }
 
     @Override
     public Collection<User> getAll() {
-        return jdbc.query(
+        List<User> users = jdbc.query(
                 "SELECT * FROM users ORDER BY id",
                 userMapper
         );
+
+        loadFriends(users);
+
+        return users;
     }
 
     @Override
@@ -141,16 +166,32 @@ public class UserDbStorage implements UserStorage {
         }
     }
 
-    private HashSet<Integer> getFriends(int userId) {
+    private void loadFriends(List<User> users) {
+        if (users.isEmpty()) {
+            return;
+        }
+
+        Map<Integer, User> usersById = new HashMap<>();
+
+        for (User user : users) {
+            usersById.put(user.getId(), user);
+        }
+
         String sql = """
-                SELECT friend_id
+                SELECT user_id, friend_id
                 FROM friends
-                WHERE user_id = ?
                 """;
 
-        return new HashSet<>(
-                jdbc.queryForList(sql, Integer.class, userId)
-        );
+        jdbc.query(sql, rs -> {
+            int userId = rs.getInt("user_id");
+            int friendId = rs.getInt("friend_id");
+
+            User user = usersById.get(userId);
+
+            if (user != null) {
+                user.getFriends().add(friendId);
+            }
+        });
     }
 
     private void saveFriends(User user) {

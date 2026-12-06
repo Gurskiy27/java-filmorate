@@ -13,6 +13,8 @@ public interface UserStorage {
 
     User getById(int id);
 
+    Collection<User> getByIds(Collection<Integer> ids);
+
     Collection<User> getAll();
 
     void delete(int id);

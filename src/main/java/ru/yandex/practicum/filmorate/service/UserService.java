@@ -84,9 +84,7 @@ public class UserService {
     public List<User> getFriends(int userId) {
         User user = userStorage.getById(userId);
 
-        return user.getFriends().stream()
-                .map(userStorage::getById)
-                .toList();
+        return List.copyOf(userStorage.getByIds(user.getFriends()));
     }
 
     public List<User> getCommonFriends(int userId, int otherId) {
@@ -97,8 +95,6 @@ public class UserService {
                 .filter(other.getFriends()::contains)
                 .collect(Collectors.toSet());
 
-        return commonIds.stream()
-                .map(userStorage::getById)
-                .toList();
+        return List.copyOf(userStorage.getByIds(commonIds));
     }
 }
