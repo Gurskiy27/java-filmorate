@@ -7,8 +7,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
-import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
@@ -53,7 +53,11 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     @Override
+    @Transactional
     public Film add(Film film) {
+        // Проверяем существование MPA до сохранения фильма
+        mpaStorage.findById(film.getMpa().getId());
+
         String sql = """
                 INSERT INTO films (name, description, release_date, duration, mpa_id)
                 VALUES (?, ?, ?, ?, ?)
@@ -82,7 +86,11 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     @Override
+    @Transactional
     public Film update(Film film) {
+        // Проверяем существование MPA до обновления фильма
+        mpaStorage.findById(film.getMpa().getId());
+
         String sql = """
                 UPDATE films
                 SET name = ?, description = ?, release_date = ?,
@@ -294,7 +302,7 @@ public class FilmDbStorage implements FilmStorage {
         int inserted = jdbc.update(sql, params);
 
         if (inserted != genreIds.size()) {
-            throw new ValidationException(
+            throw new NotFoundException(
                     "Один или несколько жанров не найдены"
             );
         }
