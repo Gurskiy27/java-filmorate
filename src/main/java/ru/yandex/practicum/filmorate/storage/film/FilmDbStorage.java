@@ -8,6 +8,7 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
@@ -16,8 +17,6 @@ import ru.yandex.practicum.filmorate.storage.mpa.MpaStorage;
 
 import java.sql.Date;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -25,7 +24,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Repository
 @Primary
@@ -36,10 +34,10 @@ public class FilmDbStorage implements FilmStorage {
     private final GenreStorage genreStorage;
     private final MpaStorage mpaStorage;
 
-    private Film mapFilm(ResultSet rs, int rowNum) throws SQLException {
+    private Film mapFilm(java.sql.ResultSet rs, int rowNum)
+            throws java.sql.SQLException {
         Film film = new Film();
-
-        film.setId(rs.getInt("film_id"));
+        film.setId(rs.getInt("id"));
         film.setName(rs.getString("name"));
         film.setDescription(rs.getString("description"));
         film.setReleaseDate(rs.getDate("release_date").toLocalDate());
@@ -48,8 +46,8 @@ public class FilmDbStorage implements FilmStorage {
         int mpaId = rs.getInt("mpa_id");
         film.setMpa(mpaStorage.findById(mpaId));
 
-        film.setGenres(getGenres(film.getId()));
-        film.setLikes(getLikes(film.getId()));
+        film.setGenres(new LinkedHashSet<>(getGenres(film.getId())));
+        film.setLikes(new LinkedHashSet<>(getLikes(film.getId())));
 
         return film;
     }
@@ -57,8 +55,7 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     public Film add(Film film) {
         String sql = """
-                INSERT INTO films
-                (name, description, release_date, duration, mpa_id)
+                INSERT INTO films (name, description, release_date, duration, mpa_id)
                 VALUES (?, ?, ?, ?, ?)
                 """;
 
@@ -68,19 +65,13 @@ public class FilmDbStorage implements FilmStorage {
             PreparedStatement statement = connection.prepareStatement(
                     sql, Statement.RETURN_GENERATED_KEYS
             );
-
             statement.setString(1, film.getName());
             statement.setString(2, film.getDescription());
             statement.setDate(3, Date.valueOf(film.getReleaseDate()));
             statement.setInt(4, film.getDuration());
             statement.setInt(5, film.getMpa().getId());
-
             return statement;
         }, keyHolder);
-
-        if (keyHolder.getKey() == null) {
-            throw new RuntimeException("Не удалось получить ID фильма");
-        }
 
         film.setId(keyHolder.getKey().intValue());
 
@@ -94,11 +85,8 @@ public class FilmDbStorage implements FilmStorage {
     public Film update(Film film) {
         String sql = """
                 UPDATE films
-                SET name = ?,
-                    description = ?,
-                    release_date = ?,
-                    duration = ?,
-                    mpa_id = ?
+                SET name = ?, description = ?, release_date = ?,
+                    duration = ?, mpa_id = ?
                 WHERE id = ?
                 """;
 
@@ -137,22 +125,26 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     public Film getById(int id) {
         String sql = """
-                SELECT f.id AS film_id,
+                SELECT f.id,
                        f.name,
                        f.description,
                        f.release_date,
                        f.duration,
-                       f.mpa_id
+                       m.id AS mpa_id
                 FROM films f
+                JOIN mpa m ON f.mpa_id = m.id
                 WHERE f.id = ?
                 """;
 
-        return jdbc.query(sql, this::mapFilm, id)
-                .stream()
-                .findFirst()
-                .orElseThrow(() -> new NotFoundException(
-                        "Фильм с ID " + id + " не найден"
-                ));
+        List<Film> films = jdbc.query(sql, this::mapFilm, id);
+
+        if (films.isEmpty()) {
+            throw new NotFoundException(
+                    "Фильм с ID " + id + " не найден"
+            );
+        }
+
+        return films.get(0);
     }
 
     @Override
@@ -178,31 +170,32 @@ public class FilmDbStorage implements FilmStorage {
 
         Map<Integer, Film> films = new LinkedHashMap<>();
 
-        jdbc.query(sql, (ResultSet rs) -> {
+        jdbc.query(sql, rs -> {
             int filmId = rs.getInt("film_id");
 
-            Film film = films.get(filmId);
+            Film film = films.computeIfAbsent(filmId, id -> {
+                Film newFilm = new Film();
+                newFilm.setId(id);
+                try {
+                    newFilm.setName(rs.getString("name"));
+                    newFilm.setDescription(rs.getString("description"));
+                    newFilm.setReleaseDate(
+                            rs.getDate("release_date").toLocalDate()
+                    );
+                    newFilm.setDuration(rs.getInt("duration"));
 
-            if (film == null) {
-                film = new Film();
-                film.setId(filmId);
-                film.setName(rs.getString("name"));
-                film.setDescription(rs.getString("description"));
-                film.setReleaseDate(
-                        rs.getDate("release_date").toLocalDate()
-                );
-                film.setDuration(rs.getInt("duration"));
+                    Mpa mpa = new Mpa();
+                    mpa.setId(rs.getInt("mpa_id"));
+                    mpa.setName(rs.getString("mpa_name"));
+                    newFilm.setMpa(mpa);
 
-                Mpa mpa = new Mpa();
-                mpa.setId(rs.getInt("mpa_id"));
-                mpa.setName(rs.getString("mpa_name"));
-                film.setMpa(mpa);
-
-                film.setGenres(new LinkedHashSet<>());
-                film.setLikes(new LinkedHashSet<>());
-
-                films.put(filmId, film);
-            }
+                    newFilm.setGenres(new LinkedHashSet<>());
+                    newFilm.setLikes(new LinkedHashSet<>());
+                } catch (java.sql.SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                return newFilm;
+            });
 
             int genreId = rs.getInt("genre_id");
             if (!rs.wasNull()) {
@@ -223,50 +216,51 @@ public class FilmDbStorage implements FilmStorage {
 
     @Override
     public void addLike(int filmId, int userId) {
-        String sql = """
-                INSERT INTO film_likes (film_id, user_id)
-                VALUES (?, ?)
-                """;
-
-        jdbc.update(sql, filmId, userId);
+        jdbc.update(
+                "INSERT INTO film_likes (film_id, user_id) VALUES (?, ?)",
+                filmId,
+                userId
+        );
     }
 
     @Override
     public void removeLike(int filmId, int userId) {
-        String sql = """
-                DELETE FROM film_likes
-                WHERE film_id = ? AND user_id = ?
-                """;
-
-        jdbc.update(sql, filmId, userId);
+        jdbc.update(
+                "DELETE FROM film_likes WHERE film_id = ? AND user_id = ?",
+                filmId,
+                userId
+        );
     }
 
-    private Set<Genre> getGenres(int filmId) {
+    private List<Genre> getGenres(int filmId) {
         String sql = """
                 SELECT genre_id
                 FROM film_genres
                 WHERE film_id = ?
-                ORDER BY genre_id
                 """;
 
-        Set<Genre> genres = new LinkedHashSet<>();
+        List<Integer> genreIds = jdbc.query(
+                sql,
+                (rs, rowNum) -> rs.getInt("genre_id"),
+                filmId
+        );
 
-        jdbc.query(sql, rs -> {
-            genres.add(genreStorage.findById(rs.getInt("genre_id")));
-        }, filmId);
-
-        return genres;
+        return genreIds.stream()
+                .map(genreStorage::findById)
+                .toList();
     }
 
-    private Set<Integer> getLikes(int filmId) {
+    private List<Integer> getLikes(int filmId) {
         String sql = """
                 SELECT user_id
                 FROM film_likes
                 WHERE film_id = ?
                 """;
 
-        return new LinkedHashSet<>(
-                jdbc.queryForList(sql, Integer.class, filmId)
+        return jdbc.query(
+                sql,
+                (rs, rowNum) -> rs.getInt("user_id"),
+                filmId
         );
     }
 
@@ -287,9 +281,7 @@ public class FilmDbStorage implements FilmStorage {
 
         String sql = """
                 INSERT INTO film_genres (film_id, genre_id)
-                SELECT ?, id
-                FROM genres
-                WHERE id IN (%s)
+                SELECT ?, id FROM genres WHERE id IN (%s)
                 """.formatted(placeholders);
 
         Object[] params = new Object[genreIds.size() + 1];
@@ -302,7 +294,7 @@ public class FilmDbStorage implements FilmStorage {
         int inserted = jdbc.update(sql, params);
 
         if (inserted != genreIds.size()) {
-            throw new NotFoundException(
+            throw new ValidationException(
                     "Один или несколько жанров не найдены"
             );
         }
