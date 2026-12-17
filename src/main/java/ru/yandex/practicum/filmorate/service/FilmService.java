@@ -87,7 +87,7 @@ public class FilmService {
     }
 
     public void deleteFilm(int id) {
-        log.info("Удаление фильма с id {}", id);
+        log.info("Удаление фильма с ID {}", id);
         filmStorage.delete(id);
     }
 }

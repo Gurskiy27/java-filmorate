@@ -99,7 +99,7 @@ public class UserService {
     }
 
     public void deleteUser(int id) {
-        log.info("Удаление пользователя с id {}", id);
+        log.info("Удаление пользователя с ID {}", id);
         userStorage.delete(id);
     }
 }
