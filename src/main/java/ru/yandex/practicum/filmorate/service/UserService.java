@@ -97,4 +97,9 @@ public class UserService {
 
         return List.copyOf(userStorage.getByIds(commonIds));
     }
+
+    public void deleteUser(int id) {
+        log.info("Удаление пользователя с ID {}", id);
+        userStorage.delete(id);
+    }
 }

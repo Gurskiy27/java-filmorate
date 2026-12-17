@@ -336,4 +336,13 @@ public class FilmDbStorage implements FilmStorage {
 
         jdbc.update(sql, params.toArray());
     }
+
+    @Override
+    public void delete(int id) {
+        int deleted = jdbc.update("DELETE FROM films WHERE id = ?", id);
+
+        if (deleted == 0) {
+            throw new NotFoundException("Фильм с ID = " + id + " не найден!");
+        }
+    }
 }
