@@ -36,6 +36,12 @@ public class FilmController {
         return filmService.getFilmById(id);
     }
 
+    @GetMapping("/director/{directorId}")
+    public Collection<Film> getFilmsByDirector(@PathVariable int directorId,
+                                               @RequestParam(required = false) String sortBy) {
+        return filmService.getFilmsByDirector(directorId, sortBy);
+    }
+
     @PutMapping("/{id}/like/{userId}")
     public Film addLike(
             @PathVariable int id,
