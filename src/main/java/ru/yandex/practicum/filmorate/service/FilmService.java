@@ -85,4 +85,17 @@ public class FilmService {
                 .limit(resultCount)
                 .toList();
     }
+
+    public List<Film> getCommonFilms(int userId, int friendId) {
+        userStorage.getById(userId);
+        userStorage.getById(friendId);
+
+        log.info(
+                "Получение общих фильмов пользователей {} и {}",
+                userId,
+                friendId
+        );
+
+        return filmStorage.getCommonFilms(userId, friendId);
+    }
 }

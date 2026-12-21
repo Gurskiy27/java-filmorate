@@ -55,7 +55,6 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     @Transactional
     public Film add(Film film) {
-        // Проверяем существование MPA до сохранения фильма
         mpaStorage.findById(film.getMpa().getId());
 
         String sql = """
@@ -88,7 +87,6 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     @Transactional
     public Film update(Film film) {
-        // Проверяем существование MPA до обновления фильма
         mpaStorage.findById(film.getMpa().getId());
 
         String sql = """
@@ -238,6 +236,30 @@ public class FilmDbStorage implements FilmStorage {
                 filmId,
                 userId
         );
+    }
+
+    @Override
+    public List<Film> getCommonFilms(int userId, int friendId) {
+        String sql = """
+                SELECT f.id,
+                       f.name,
+                       f.description,
+                       f.release_date,
+                       f.duration,
+                       f.mpa_id
+                FROM films f
+                JOIN film_likes fl1 ON f.id = fl1.film_id
+                JOIN film_likes fl2 ON f.id = fl2.film_id
+                WHERE fl1.user_id = ?
+                  AND fl2.user_id = ?
+                ORDER BY (
+                    SELECT COUNT(*)
+                    FROM film_likes fl
+                    WHERE fl.film_id = f.id
+                ) DESC, f.id
+                """;
+
+        return jdbc.query(sql, this::mapFilm, userId, friendId);
     }
 
     private List<Genre> getGenres(int filmId) {
