@@ -4,7 +4,9 @@ package ru.yandex.practicum.filmorate.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
+import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
 import java.util.List;
@@ -16,9 +18,11 @@ import java.util.stream.Collectors;
 public class UserService {
 
     private final UserStorage userStorage;
+    private final FilmStorage filmStorage;
 
-    public UserService(UserStorage userStorage) {
+    public UserService(UserStorage userStorage, FilmStorage filmStorage) {
         this.userStorage = userStorage;
+        this.filmStorage = filmStorage;
     }
 
     public User addUser(User user) {
@@ -96,5 +100,13 @@ public class UserService {
                 .collect(Collectors.toSet());
 
         return List.copyOf(userStorage.getByIds(commonIds));
+    }
+
+    public List<Film> getRecommendations(int userId) {
+        userStorage.getById(userId);
+
+        log.info("Получение рекомендаций для пользователя {}", userId);
+
+        return filmStorage.getRecommendations(userId);
     }
 }
