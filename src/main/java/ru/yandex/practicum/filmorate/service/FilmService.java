@@ -36,6 +36,10 @@ public class FilmService {
             film.setLikes(oldFilm.getLikes());
         }
 
+        if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
+            film.setDirectors(oldFilm.getDirectors());
+        }
+
         log.info("Обновление фильма с ID {}", film.getId());
 
         return filmStorage.update(film);
@@ -84,5 +88,31 @@ public class FilmService {
                 )
                 .limit(resultCount)
                 .toList();
+    }
+
+    public List<Film> searchFilms(String query, String by) {
+        if (query == null || query.isBlank()) {
+            throw new ValidationException(
+                    "Поисковый запрос не может быть пустым"
+            );
+        }
+
+        if (by == null || by.isBlank()) {
+            throw new ValidationException(
+                    "Параметр by не может быть пустым"
+            );
+        }
+
+        String searchType = by.trim().toLowerCase();
+
+        if (!searchType.equals("title")
+                && !searchType.equals("director")
+                && !searchType.equals("director,title")) {
+            throw new ValidationException(
+                    "Параметр by должен быть title, director или director,title"
+            );
+        }
+
+        return filmStorage.searchFilms(query, searchType);
     }
 }
