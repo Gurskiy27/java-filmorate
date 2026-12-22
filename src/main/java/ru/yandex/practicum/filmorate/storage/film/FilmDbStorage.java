@@ -254,7 +254,7 @@ public class FilmDbStorage implements FilmStorage {
         switch (searchType) {
             case "title" -> condition = "LOWER(f.name) LIKE LOWER(?)";
             case "director" -> condition = "LOWER(d.name) LIKE LOWER(?)";
-            case "director,title" ->
+            case "director,title", "title,director" ->
                     condition = """
                             (
                                 LOWER(f.name) LIKE LOWER(?)
@@ -262,7 +262,7 @@ public class FilmDbStorage implements FilmStorage {
                             )
                             """;
             default -> throw new IllegalArgumentException(
-                    "Параметр by должен быть title, director или director,title"
+                    "Параметр by должен быть title, director или title,director"
             );
         }
 
@@ -290,7 +290,8 @@ public class FilmDbStorage implements FilmStorage {
 
         String searchQuery = "%" + query.trim().toLowerCase() + "%";
 
-        if ("director,title".equals(searchType)) {
+        if ("director,title".equals(searchType)
+                || "title,director".equals(searchType)) {
             return jdbc.query(sql, this::mapFilm, searchQuery, searchQuery);
         }
 

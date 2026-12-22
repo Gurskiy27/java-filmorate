@@ -107,9 +107,10 @@ public class FilmService {
 
         if (!searchType.equals("title")
                 && !searchType.equals("director")
-                && !searchType.equals("director,title")) {
+                && !searchType.equals("director,title")
+                && !searchType.equals("title,director")) {
             throw new ValidationException(
-                    "Параметр by должен быть title, director или director,title"
+                    "Параметр by должен быть title, director или title,director"
             );
         }
 
