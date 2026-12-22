@@ -116,4 +116,22 @@ public class FilmService {
 
         return filmStorage.searchFilms(query, searchType);
     }
+
+    public List<Film> getFilmsByDirector(int directorId, String sortBy) {
+        if (sortBy == null || sortBy.isBlank()) {
+            throw new ValidationException(
+                    "Параметр sortBy не может быть пустым"
+            );
+        }
+
+        String sortType = sortBy.trim().toLowerCase();
+
+        if (!sortType.equals("year") && !sortType.equals("likes")) {
+            throw new ValidationException(
+                    "Параметр sortBy должен быть year или likes"
+            );
+        }
+
+        return filmStorage.getFilmsByDirector(directorId, sortType);
+    }
 }

@@ -21,4 +21,6 @@ public interface FilmStorage {
     void removeLike(int filmId, int userId);
 
     List<Film> searchFilms(String query, String by);
+
+    List<Film> getFilmsByDirector(int directorId, String sortBy);
 }

@@ -299,6 +299,44 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     @Override
+    public List<Film> getFilmsByDirector(int directorId, String sortBy) {
+        String orderBy;
+
+        if ("year".equals(sortBy)) {
+            orderBy = "f.release_date ASC, f.id";
+        } else if ("likes".equals(sortBy)) {
+            orderBy = "likes_count DESC, f.id";
+        } else {
+            throw new IllegalArgumentException(
+                    "Параметр sortBy должен быть year или likes"
+            );
+        }
+
+        String sql = """
+                SELECT f.id,
+                       f.name,
+                       f.description,
+                       f.release_date,
+                       f.duration,
+                       m.id AS mpa_id,
+                       d.id AS id_director,
+                       d.name AS name_director,
+                       (
+                           SELECT COUNT(*)
+                           FROM film_likes fl
+                           WHERE fl.film_id = f.id
+                       ) AS likes_count
+                FROM films f
+                JOIN mpa m ON f.mpa_id = m.id
+                LEFT JOIN directors d ON f.director_id = d.id
+                WHERE f.director_id = ?
+                ORDER BY
+                """ + orderBy;
+
+        return jdbc.query(sql, this::mapFilm, directorId);
+    }
+
+    @Override
     public void addLike(int filmId, int userId) {
         String sql = """
                 INSERT INTO film_likes (film_id, user_id)
