@@ -4,6 +4,8 @@ package ru.yandex.practicum.filmorate.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
+import ru.yandex.practicum.filmorate.model.EventType;
+import ru.yandex.practicum.filmorate.model.Operation;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
@@ -16,9 +18,11 @@ import java.util.stream.Collectors;
 public class UserService {
 
     private final UserStorage userStorage;
+    private final EventService eventService;
 
-    public UserService(UserStorage userStorage) {
+    public UserService(UserStorage userStorage, EventService eventService) {
         this.userStorage = userStorage;
+        this.eventService = eventService;
     }
 
     public User addUser(User user) {
@@ -67,7 +71,13 @@ public class UserService {
 
         log.info("Пользователь {} добавил в друзья {}", userId, friendId);
 
-        return userStorage.update(user);
+        User friend = userStorage.update(user);
+
+        if (friend != null) {
+            eventService.addEvent(userId, EventType.FRIEND, Operation.ADD, friendId);
+        }
+
+        return friend;
     }
 
     public User removeFriend(int userId, int friendId) {
@@ -78,7 +88,16 @@ public class UserService {
 
         log.info("Пользователь {} удалил из друзей {}", userId, friendId);
 
-        return userStorage.update(user);
+        User friend = userStorage.update(user);
+
+        if (friend != null) {
+            // Добавляется событие об удалении из друзей у инициатора удаления
+            eventService.addEvent(userId, EventType.FRIEND, Operation.REMOVE, friendId);
+            // Добавляется событие об удалении из друзей у удаляемого - возможно, это лишнее
+            eventService.addEvent(friendId, EventType.FRIEND, Operation.REMOVE, userId);
+        }
+
+        return friend;
     }
 
     public List<User> getFriends(int userId) {
