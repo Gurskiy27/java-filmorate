@@ -1,4 +1,4 @@
-```java
+
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
@@ -58,25 +58,38 @@ public class FilmService {
     }
 
     public Collection<Film> getFilmsByDirector(int directorId, String sortBy) {
-        Collection<Film> films = filmStorage.getByDirector(directorId);
         if (sortBy == null) {
-            return films;
+            return filmStorage.getByDirector(directorId);
         }
 
-        if (sortBy.equals("year")) {
+        if (sortBy.isBlank()) {
+            throw new ValidationException(
+                    "Параметр sortBy не может быть пустым"
+            );
+        }
+
+        String sortType = sortBy.trim().toLowerCase();
+
+        if (!sortType.equals("year") && !sortType.equals("likes")) {
+            throw new ValidationException(
+                    "Параметр sortBy должен быть year или likes"
+            );
+        }
+
+        Collection<Film> films = filmStorage.getByDirector(directorId);
+
+        if (sortType.equals("year")) {
             return films.stream().sorted(
                     Comparator.comparingInt(
                             (Film film) -> film.getReleaseDate().getYear()
                     ).thenComparing(Film::getId)
             ).toList();
-        } else if (sortBy.equals("likes")) {
+        } else {
             return films.stream().sorted(
                     Comparator.comparingInt(
                             (Film film) -> film.getLikes().size()
                     ).reversed().thenComparing(Film::getId)
             ).toList();
-        } else {
-            throw new ValidationException("Неправильно указана сортировка");
         }
     }
 
@@ -124,6 +137,33 @@ public class FilmService {
                 .toList();
     }
 
+    public List<Film> searchFilms(String query, String by) {
+        if (query == null || query.isBlank()) {
+            throw new ValidationException(
+                    "Поисковый запрос не может быть пустым"
+            );
+        }
+
+        if (by == null || by.isBlank()) {
+            throw new ValidationException(
+                    "Параметр by не может быть пустым"
+            );
+        }
+
+        String searchType = by.trim().toLowerCase();
+
+        if (!searchType.equals("title")
+                && !searchType.equals("director")
+                && !searchType.equals("director,title")
+                && !searchType.equals("title,director")) {
+            throw new ValidationException(
+                    "Параметр by должен быть title, director или title,director"
+            );
+        }
+
+        return filmStorage.searchFilms(query, searchType);
+    }
+
     public List<Film> getCommonFilms(int userId, int friendId) {
         userStorage.getById(userId);
         userStorage.getById(friendId);
@@ -142,4 +182,3 @@ public class FilmService {
         filmStorage.delete(id);
     }
 }
-```

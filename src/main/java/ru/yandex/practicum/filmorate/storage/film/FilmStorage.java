@@ -1,4 +1,4 @@
-```java
+
 package ru.yandex.practicum.filmorate.storage.film;
 
 import ru.yandex.practicum.filmorate.model.Film;
@@ -22,10 +22,13 @@ public interface FilmStorage {
 
     void removeLike(int filmId, int userId);
 
+    List<Film> searchFilms(String query, String by);
+
+    List<Film> getFilmsByDirector(int directorId, String sortBy);
+
     List<Film> getCommonFilms(int userId, int friendId);
 
     List<Film> getRecommendations(int userId);
 
     void delete(int id);
 }
-```
