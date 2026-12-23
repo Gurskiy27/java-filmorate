@@ -40,6 +40,10 @@ public class FilmService {
             film.setLikes(oldFilm.getLikes());
         }
 
+        if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
+            film.setDirectors(oldFilm.getDirectors());
+        }
+
         log.info("Обновление фильма с ID {}", film.getId());
 
         return filmStorage.update(film);
@@ -51,6 +55,29 @@ public class FilmService {
 
     public Collection<Film> getFilms() {
         return filmStorage.getAll();
+    }
+
+    public Collection<Film> getFilmsByDirector(int directorId, String sortBy) {
+        Collection<Film> films = filmStorage.getByDirector(directorId);
+        if (sortBy == null) {
+            return films;
+        }
+
+        if (sortBy.equals("year")) {
+            return films.stream().sorted(
+                    Comparator.comparingInt(
+                            (Film film) -> film.getReleaseDate().getYear()
+                    ).thenComparing(Film::getId)
+            ).toList();
+        } else if (sortBy.equals("likes")) {
+            return films.stream().sorted(
+                    Comparator.comparingInt(
+                            (Film film) -> film.getLikes().size()
+                    ).reversed().thenComparing(Film::getId)
+            ).toList();
+        } else {
+            throw new ValidationException("Неправильно указана сортировка");
+        }
     }
 
     public Film addLike(int filmId, int userId) {
@@ -75,7 +102,7 @@ public class FilmService {
         return filmStorage.getById(filmId);
     }
 
-    public List<Film> getPopularFilms(Integer count) {
+    public List<Film> getPopularFilms(Integer count, Integer genreId, Integer year) {
         int resultCount = count == null ? 10 : count;
 
         if (resultCount < 1) {
@@ -85,6 +112,9 @@ public class FilmService {
         }
 
         return filmStorage.getAll().stream()
+                .filter(film -> genreId == null || film.getGenres().stream()
+                        .anyMatch(genre -> genre.getId() == genreId))
+                .filter(film -> year == null || film.getReleaseDate().getYear() == year)
                 .sorted(
                         Comparator.comparingInt(
                                 (Film film) -> film.getLikes().size()
