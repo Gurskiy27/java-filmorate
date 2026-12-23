@@ -1,4 +1,3 @@
-
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
@@ -21,11 +20,16 @@ public class FilmService {
     private final FilmStorage filmStorage;
     private final UserStorage userStorage;
     private final EventService eventService;
+    private final DirectorService directorService;
 
-    public FilmService(FilmStorage filmStorage, UserStorage userStorage, EventService eventService) {
+    public FilmService(FilmStorage filmStorage,
+                       UserStorage userStorage,
+                       EventService eventService,
+                       DirectorService directorService) {
         this.filmStorage = filmStorage;
         this.userStorage = userStorage;
         this.eventService = eventService;
+        this.directorService = directorService;
     }
 
     public Film addFilm(Film film) {
@@ -40,7 +44,7 @@ public class FilmService {
             film.setLikes(oldFilm.getLikes());
         }
 
-        if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
+        if (film.getDirectors() == null) {
             film.setDirectors(oldFilm.getDirectors());
         }
 
@@ -58,6 +62,8 @@ public class FilmService {
     }
 
     public Collection<Film> getFilmsByDirector(int directorId, String sortBy) {
+        directorService.getByIdDirector(directorId);
+
         if (sortBy == null) {
             return filmStorage.getByDirector(directorId);
         }
