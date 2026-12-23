@@ -96,20 +96,17 @@ public class FilmService {
     }
 
     public Film addLike(int filmId, int userId) {
-        Film film = filmStorage.getById(filmId);
+        filmStorage.getById(filmId);
         userStorage.getById(userId);
 
-        boolean alreadyLiked = film.getLikes().contains(userId);
+        filmStorage.addLike(filmId, userId);
 
-        if (!alreadyLiked) {
-            filmStorage.addLike(filmId, userId);
-            eventService.addEvent(
-                    userId,
-                    EventType.LIKE,
-                    Operation.ADD,
-                    filmId
-            );
-        }
+        eventService.addEvent(
+                userId,
+                EventType.LIKE,
+                Operation.ADD,
+                filmId
+        );
 
         return filmStorage.getById(filmId);
     }
