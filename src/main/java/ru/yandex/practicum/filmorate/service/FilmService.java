@@ -102,7 +102,7 @@ public class FilmService {
         return filmStorage.getById(filmId);
     }
 
-    public List<Film> getPopularFilms(Integer count) {
+    public List<Film> getPopularFilms(Integer count, Integer genreId, Integer year) {
         int resultCount = count == null ? 10 : count;
 
         if (resultCount < 1) {
@@ -112,6 +112,9 @@ public class FilmService {
         }
 
         return filmStorage.getAll().stream()
+                .filter(film -> genreId == null || film.getGenres().stream()
+                        .anyMatch(genre -> genre.getId() == genreId))
+                .filter(film -> year == null || film.getReleaseDate().getYear() == year)
                 .sorted(
                         Comparator.comparingInt(
                                 (Film film) -> film.getLikes().size()
