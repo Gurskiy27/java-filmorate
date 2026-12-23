@@ -1,10 +1,11 @@
-
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
+import ru.yandex.practicum.filmorate.model.EventType;
 import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.Operation;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
@@ -19,10 +20,13 @@ public class UserService {
 
     private final UserStorage userStorage;
     private final FilmStorage filmStorage;
+    private final EventService eventService;
 
-    public UserService(UserStorage userStorage, FilmStorage filmStorage) {
+    public UserService(UserStorage userStorage, FilmStorage filmStorage,
+                       EventService eventService) {
         this.userStorage = userStorage;
         this.filmStorage = filmStorage;
+        this.eventService = eventService;
     }
 
     public User addUser(User user) {
@@ -71,7 +75,13 @@ public class UserService {
 
         log.info("Пользователь {} добавил в друзья {}", userId, friendId);
 
-        return userStorage.update(user);
+        User friend = userStorage.update(user);
+
+        if (friend != null) {
+            eventService.addEvent(userId, EventType.FRIEND, Operation.ADD, friendId);
+        }
+
+        return friend;
     }
 
     public User removeFriend(int userId, int friendId) {
@@ -82,7 +92,14 @@ public class UserService {
 
         log.info("Пользователь {} удалил из друзей {}", userId, friendId);
 
-        return userStorage.update(user);
+        User friend = userStorage.update(user);
+
+        if (friend != null) {
+            eventService.addEvent(userId, EventType.FRIEND, Operation.REMOVE, friendId);
+            eventService.addEvent(friendId, EventType.FRIEND, Operation.REMOVE, userId);
+        }
+
+        return friend;
     }
 
     public List<User> getFriends(int userId) {
@@ -104,9 +121,11 @@ public class UserService {
 
     public List<Film> getRecommendations(int userId) {
         userStorage.getById(userId);
-
-        log.info("Получение рекомендаций для пользователя {}", userId);
-
         return filmStorage.getRecommendations(userId);
+    }
+
+    public void deleteUser(int id) {
+        log.info("Удаление пользователя с ID {}", id);
+        userStorage.delete(id);
     }
 }

@@ -4,7 +4,9 @@ package ru.yandex.practicum.filmorate.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
+import ru.yandex.practicum.filmorate.model.EventType;
 import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.Operation;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
@@ -18,10 +20,12 @@ public class FilmService {
 
     private final FilmStorage filmStorage;
     private final UserStorage userStorage;
+    private final EventService eventService;
 
-    public FilmService(FilmStorage filmStorage, UserStorage userStorage) {
+    public FilmService(FilmStorage filmStorage, UserStorage userStorage, EventService eventService) {
         this.filmStorage = filmStorage;
         this.userStorage = userStorage;
+        this.eventService = eventService;
     }
 
     public Film addFilm(Film film) {
@@ -34,6 +38,10 @@ public class FilmService {
 
         if (film.getLikes() == null || film.getLikes().isEmpty()) {
             film.setLikes(oldFilm.getLikes());
+        }
+
+        if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
+            film.setDirectors(oldFilm.getDirectors());
         }
 
         log.info("Обновление фильма с ID {}", film.getId());
@@ -49,11 +57,36 @@ public class FilmService {
         return filmStorage.getAll();
     }
 
+    public Collection<Film> getFilmsByDirector(int directorId, String sortBy) {
+        Collection<Film> films = filmStorage.getByDirector(directorId);
+        if (sortBy == null) {
+            return films;
+        }
+
+        if (sortBy.equals("year")) {
+            return films.stream().sorted(
+                    Comparator.comparingInt(
+                            (Film film) -> film.getReleaseDate().getYear()
+                    ).thenComparing(Film::getId)
+            ).toList();
+        } else if (sortBy.equals("likes")) {
+            return films.stream().sorted(
+                    Comparator.comparingInt(
+                            (Film film) -> film.getLikes().size()
+                    ).reversed().thenComparing(Film::getId)
+            ).toList();
+        } else {
+            throw new ValidationException("Неправильно указана сортировка");
+        }
+    }
+
     public Film addLike(int filmId, int userId) {
         filmStorage.getById(filmId);
         userStorage.getById(userId);
 
         filmStorage.addLike(filmId, userId);
+
+        eventService.addEvent(userId, EventType.LIKE, Operation.ADD, filmId);
 
         return filmStorage.getById(filmId);
     }
@@ -64,10 +97,12 @@ public class FilmService {
 
         filmStorage.removeLike(filmId, userId);
 
+        eventService.addEvent(userId, EventType.LIKE, Operation.REMOVE, filmId);
+
         return filmStorage.getById(filmId);
     }
 
-    public List<Film> getPopularFilms(Integer count) {
+    public List<Film> getPopularFilms(Integer count, Integer genreId, Integer year) {
         int resultCount = count == null ? 10 : count;
 
         if (resultCount < 1) {
@@ -77,6 +112,9 @@ public class FilmService {
         }
 
         return filmStorage.getAll().stream()
+                .filter(film -> genreId == null || film.getGenres().stream()
+                        .anyMatch(genre -> genre.getId() == genreId))
+                .filter(film -> year == null || film.getReleaseDate().getYear() == year)
                 .sorted(
                         Comparator.comparingInt(
                                 (Film film) -> film.getLikes().size()
@@ -84,5 +122,10 @@ public class FilmService {
                 )
                 .limit(resultCount)
                 .toList();
+    }
+
+    public void deleteFilm(int id) {
+        log.info("Удаление фильма с ID {}", id);
+        filmStorage.delete(id);
     }
 }

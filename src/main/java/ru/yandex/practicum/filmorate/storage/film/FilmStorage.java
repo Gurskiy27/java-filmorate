@@ -1,3 +1,4 @@
+
 package ru.yandex.practicum.filmorate.storage.film;
 
 import ru.yandex.practicum.filmorate.model.Film;
@@ -15,9 +16,13 @@ public interface FilmStorage {
 
     Collection<Film> getAll();
 
+    Collection<Film> getByDirector(int idDirector);
+
     void addLike(int filmId, int userId);
 
     void removeLike(int filmId, int userId);
 
     List<Film> getRecommendations(int userId);
+
+    void delete(int id);
 }
