@@ -1,4 +1,4 @@
-
+```java
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
@@ -124,8 +124,22 @@ public class FilmService {
                 .toList();
     }
 
+    public List<Film> getCommonFilms(int userId, int friendId) {
+        userStorage.getById(userId);
+        userStorage.getById(friendId);
+
+        log.info(
+                "Получение общих фильмов пользователей {} и {}",
+                userId,
+                friendId
+        );
+
+        return filmStorage.getCommonFilms(userId, friendId);
+    }
+
     public void deleteFilm(int id) {
         log.info("Удаление фильма с ID {}", id);
         filmStorage.delete(id);
     }
 }
+```
