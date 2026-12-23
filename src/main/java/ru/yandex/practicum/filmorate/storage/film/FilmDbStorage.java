@@ -304,6 +304,41 @@ public class FilmDbStorage implements FilmStorage {
         );
     }
 
+    @Override
+    public List<Film> getRecommendations(int userId) {
+        String sql = """
+                SELECT f.id,
+                       f.name,
+                       f.description,
+                       f.release_date,
+                       f.duration,
+                       f.mpa_id
+                FROM films f
+                JOIN film_likes recommendation_like
+                    ON f.id = recommendation_like.film_id
+                WHERE recommendation_like.user_id = (
+                    SELECT other_like.user_id
+                    FROM film_likes target_like
+                    JOIN film_likes other_like
+                        ON target_like.film_id = other_like.film_id
+                    WHERE target_like.user_id = ?
+                      AND other_like.user_id <> ?
+                    GROUP BY other_like.user_id
+                    ORDER BY COUNT(*) DESC, other_like.user_id
+                    LIMIT 1
+                )
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM film_likes target_like
+                    WHERE target_like.film_id = f.id
+                      AND target_like.user_id = ?
+                )
+                ORDER BY f.id
+                """;
+
+        return jdbc.query(sql, this::mapFilm, userId, userId, userId);
+    }
+
     private List<Genre> getGenres(int filmId) {
         String sql = """
                 SELECT genre_id
