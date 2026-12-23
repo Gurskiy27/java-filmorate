@@ -93,4 +93,9 @@ public class FilmService {
                 .limit(resultCount)
                 .toList();
     }
+
+    public void deleteFilm(int id) {
+        log.info("Удаление фильма с ID {}", id);
+        filmStorage.delete(id);
+    }
 }
