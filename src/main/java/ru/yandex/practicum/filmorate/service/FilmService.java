@@ -44,10 +44,6 @@ public class FilmService {
             film.setLikes(oldFilm.getLikes());
         }
 
-        if (film.getDirectors() == null) {
-            film.setDirectors(oldFilm.getDirectors());
-        }
-
         log.info("Обновление фильма с ID {}", film.getId());
 
         return filmStorage.update(film);
@@ -100,12 +96,20 @@ public class FilmService {
     }
 
     public Film addLike(int filmId, int userId) {
-        filmStorage.getById(filmId);
+        Film film = filmStorage.getById(filmId);
         userStorage.getById(userId);
 
-        filmStorage.addLike(filmId, userId);
+        boolean alreadyLiked = film.getLikes().contains(userId);
 
-        eventService.addEvent(userId, EventType.LIKE, Operation.ADD, filmId);
+        if (!alreadyLiked) {
+            filmStorage.addLike(filmId, userId);
+            eventService.addEvent(
+                    userId,
+                    EventType.LIKE,
+                    Operation.ADD,
+                    filmId
+            );
+        }
 
         return filmStorage.getById(filmId);
     }

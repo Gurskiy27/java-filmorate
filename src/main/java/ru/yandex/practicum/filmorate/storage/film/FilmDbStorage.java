@@ -1,4 +1,3 @@
-
 package ru.yandex.practicum.filmorate.storage.film;
 
 import lombok.RequiredArgsConstructor;
@@ -426,7 +425,8 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     public void addLike(int filmId, int userId) {
         String sql = """
-                INSERT INTO film_likes (film_id, user_id)
+                MERGE INTO film_likes (film_id, user_id)
+                KEY (film_id, user_id)
                 VALUES (?, ?)
                 """;
 

@@ -78,7 +78,12 @@ public class UserService {
         User friend = userStorage.update(user);
 
         if (friend != null) {
-            eventService.addEvent(userId, EventType.FRIEND, Operation.ADD, friendId);
+            eventService.addEvent(
+                    userId,
+                    EventType.FRIEND,
+                    Operation.ADD,
+                    friendId
+            );
         }
 
         return friend;
@@ -95,8 +100,12 @@ public class UserService {
         User friend = userStorage.update(user);
 
         if (friend != null) {
-            eventService.addEvent(userId, EventType.FRIEND, Operation.REMOVE, friendId);
-            eventService.addEvent(friendId, EventType.FRIEND, Operation.REMOVE, userId);
+            eventService.addEvent(
+                    userId,
+                    EventType.FRIEND,
+                    Operation.REMOVE,
+                    friendId
+            );
         }
 
         return friend;
