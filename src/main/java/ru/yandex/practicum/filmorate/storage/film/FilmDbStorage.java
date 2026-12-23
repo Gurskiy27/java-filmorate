@@ -110,6 +110,26 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     @Override
+    public Collection<Film> getByDirector(int idDirector) {
+        String sql = """
+                SELECT f.id,
+                       f.name,
+                       f.description,
+                       f.release_date,
+                       f.duration,
+                       m.id AS mpa_id,
+                       d.id AS id_director,
+                       d.name AS name_director
+                FROM films f
+                JOIN mpa m ON f.mpa_id = m.id
+                LEFT JOIN directors d ON f.director_id = d.id
+                WHERE d.id = ?
+                """;
+
+        return jdbc.query(sql, this::mapFilm, idDirector);
+    }
+
+    @Override
     @Transactional
     public Film update(Film film) {
         mpaStorage.findById(film.getMpa().getId());
@@ -337,11 +357,79 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     @Override
+    public List<Film> getCommonFilms(int userId, int friendId) {
+        String sql = """
+                SELECT f.id,
+                       f.name,
+                       f.description,
+                       f.release_date,
+                       f.duration,
+                       m.id AS mpa_id,
+                       d.id AS id_director,
+                       d.name AS name_director
+                FROM films f
+                JOIN mpa m ON f.mpa_id = m.id
+                LEFT JOIN directors d ON f.director_id = d.id
+                JOIN film_likes fl1 ON f.id = fl1.film_id
+                JOIN film_likes fl2 ON f.id = fl2.film_id
+                WHERE fl1.user_id = ?
+                  AND fl2.user_id = ?
+                ORDER BY (
+                    SELECT COUNT(*)
+                    FROM film_likes fl
+                    WHERE fl.film_id = f.id
+                ) DESC, f.id
+                """;
+
+        return jdbc.query(sql, this::mapFilm, userId, friendId);
+    }
+
+    @Override
+    public List<Film> getRecommendations(int userId) {
+        String sql = """
+                SELECT f.id,
+                       f.name,
+                       f.description,
+                       f.release_date,
+                       f.duration,
+                       m.id AS mpa_id,
+                       d.id AS id_director,
+                       d.name AS name_director
+                FROM films f
+                JOIN mpa m ON f.mpa_id = m.id
+                LEFT JOIN directors d ON f.director_id = d.id
+                JOIN film_likes recommendation_like
+                    ON f.id = recommendation_like.film_id
+                WHERE recommendation_like.user_id = (
+                    SELECT other_like.user_id
+                    FROM film_likes target_like
+                    JOIN film_likes other_like
+                        ON target_like.film_id = other_like.film_id
+                    WHERE target_like.user_id = ?
+                      AND other_like.user_id <> ?
+                    GROUP BY other_like.user_id
+                    ORDER BY COUNT(*) DESC, other_like.user_id
+                    LIMIT 1
+                )
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM film_likes target_like
+                    WHERE target_like.film_id = f.id
+                      AND target_like.user_id = ?
+                )
+                ORDER BY f.id
+                """;
+
+        return jdbc.query(sql, this::mapFilm, userId, userId, userId);
+    }
+
+    @Override
     public void addLike(int filmId, int userId) {
         String sql = """
                 INSERT INTO film_likes (film_id, user_id)
                 VALUES (?, ?)
                 """;
+
         jdbc.update(sql, filmId, userId);
     }
 
@@ -351,6 +439,7 @@ public class FilmDbStorage implements FilmStorage {
                 DELETE FROM film_likes
                 WHERE film_id = ? AND user_id = ?
                 """;
+
         jdbc.update(sql, filmId, userId);
     }
 
@@ -358,6 +447,7 @@ public class FilmDbStorage implements FilmStorage {
         if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
             return null;
         }
+
         return film.getDirectors().iterator().next().getId();
     }
 
@@ -433,6 +523,17 @@ public class FilmDbStorage implements FilmStorage {
             return rs.getInt(column);
         } catch (java.sql.SQLException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public void delete(int id) {
+        int deleted = jdbc.update("DELETE FROM films WHERE id = ?", id);
+
+        if (deleted == 0) {
+            throw new NotFoundException(
+                    "Фильм с ID = " + id + " не найден!"
+            );
         }
     }
 }
