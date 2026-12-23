@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import ru.yandex.practicum.filmorate.exception.ErrorHandler;
+import ru.yandex.practicum.filmorate.service.EventService;
 import ru.yandex.practicum.filmorate.service.FilmService;
 import ru.yandex.practicum.filmorate.service.UserService;
 
@@ -17,7 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {
         FilmController.class,
-        UserController.class
+        UserController.class,
+        EventService.class
 })
 @Import(ErrorHandler.class)
 class ControllerValidationTest {
@@ -30,6 +32,9 @@ class ControllerValidationTest {
 
     @MockBean
     private UserService userService;
+
+    @MockBean
+    private EventService eventService;
 
     @Test
     void shouldReturn400WhenFilmIsEmpty() throws Exception {
