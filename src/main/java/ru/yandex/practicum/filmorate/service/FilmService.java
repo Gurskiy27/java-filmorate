@@ -1,3 +1,4 @@
+
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
@@ -78,21 +79,7 @@ public class FilmService {
             );
         }
 
-        Collection<Film> films = filmStorage.getByDirector(directorId);
-
-        if (sortType.equals("year")) {
-            return films.stream().sorted(
-                    Comparator.comparingInt(
-                            (Film film) -> film.getReleaseDate().getYear()
-                    ).thenComparing(Film::getId)
-            ).toList();
-        } else {
-            return films.stream().sorted(
-                    Comparator.comparingInt(
-                            (Film film) -> film.getLikes().size()
-                    ).reversed().thenComparing(Film::getId)
-            ).toList();
-        }
+        return filmStorage.getFilmsByDirector(directorId, sortType);
     }
 
     public Film addLike(int filmId, int userId) {

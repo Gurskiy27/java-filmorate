@@ -1,4 +1,3 @@
-
 package ru.yandex.practicum.filmorate.storage.film;
 
 import org.junit.jupiter.api.Test;
@@ -8,6 +7,7 @@ import org.springframework.context.annotation.Import;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Mpa;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.storage.director.DirectorDbStorage;
 import ru.yandex.practicum.filmorate.storage.genre.GenreDbStorage;
 import ru.yandex.practicum.filmorate.storage.mpa.MpaDbStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserDbStorage;
@@ -22,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         FilmDbStorage.class,
         UserDbStorage.class,
         GenreDbStorage.class,
-        MpaDbStorage.class
+        MpaDbStorage.class,
+        DirectorDbStorage.class
 })
 class FilmDbStorageTest {
 
