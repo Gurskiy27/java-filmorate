@@ -1,4 +1,3 @@
-
 package ru.yandex.practicum.filmorate.storage.event;
 
 import lombok.RequiredArgsConstructor;
@@ -57,7 +56,7 @@ public class EventDbStorage implements EventStorage {
                 SELECT id, user_id, event_type, operation, entity_id, timestamp
                 FROM events
                 WHERE user_id = ?
-                ORDER BY timestamp DESC, id DESC
+                ORDER BY timestamp ASC, id ASC
                 """;
 
         return jdbc.query(sql, eventMapper, userId);
