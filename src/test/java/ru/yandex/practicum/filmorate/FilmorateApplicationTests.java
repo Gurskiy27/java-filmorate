@@ -1,4 +1,3 @@
-
 package ru.yandex.practicum.filmorate.validation;
 
 import org.junit.jupiter.api.Test;
@@ -17,6 +16,7 @@ import ru.yandex.practicum.filmorate.storage.user.UserDbStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 import ru.yandex.practicum.filmorate.storage.genre.GenreDbStorage;
 import ru.yandex.practicum.filmorate.storage.mpa.MpaDbStorage;
+import ru.yandex.practicum.filmorate.storage.director.DirectorDbStorage;
 
 import java.time.LocalDate;
 
@@ -29,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 		FilmDbStorage.class,
 		UserDbStorage.class,
 		GenreDbStorage.class,
-		MpaDbStorage.class
+		MpaDbStorage.class,
+		DirectorDbStorage.class
 })
 class FilmorateApplicationTests {
 
